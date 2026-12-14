@@ -3,7 +3,7 @@ members = [".", "gui"]
 
 [package]
 name = "vpnm"
-version = "0.1.24"
+version = "0.1.25"
 edition = "2021"
 description = "VPN Warden: SYSTEM-owned VPN connection service with desired-state reconciliation"
 license = "GPL-3.0-only"

@@ -1,6 +1,6 @@
 [package]
 name = "vpnm-gui"
-version = "0.1.24"
+version = "0.1.25"
 edition = "2021"
 description = "VPN Warden GUI: native Slint window, software renderer, thin client over the vpnd named pipe"
 license = "GPL-3.0-only"

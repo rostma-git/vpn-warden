@@ -40,13 +40,13 @@ Light and dark themes: [light](screenshots/main-light.png), [dark](screenshots/m
 Download `VpnWarden-<version>.msi` from the releases page and run it as administrator, or silently:
 
 ```powershell
-msiexec /i VpnWarden-0.1.24.msi /qn
+msiexec /i VpnWarden-0.1.25.msi /qn
 ```
 
 Optional properties: `UILANG=<code>` (default interface language of this machine; otherwise the
 Windows language is used) and `PRESETS=C:\path\file.ini`.
 
-Uninstall from *Apps & features*, or `msiexec /x VpnWarden-0.1.24.msi /qn`. Add `PURGE_DATA=1` to
+Uninstall from *Apps & features*, or `msiexec /x VpnWarden-0.1.25.msi /qn`. Add `PURGE_DATA=1` to
 also delete `%ProgramData%\VpnWarden` (profiles, encrypted passwords, logs). Without it the data
 stays, so a reinstall finds the profiles again.
 
@@ -95,7 +95,7 @@ Rust (MSVC toolchain) on Windows. The release executables are linked with a stat
 
 ```
 installer\build-release.cmd        :: cargo build --release --workspace
-installer\build-msi.cmd 0.1.24     :: WiX Toolset 3 required
+installer\build-msi.cmd 0.1.25     :: WiX Toolset 3 required
 ```
 
 `cargo test` runs the unit tests.
