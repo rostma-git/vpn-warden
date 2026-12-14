@@ -35,8 +35,8 @@ pub fn answer(req: &Request) -> Result<Value, String> {
              "dns_use": false, "dns": "", "ping_host": "", "has_password": true, "auto": true, "rank": 2},
             {"name": "Branch office", "addr": "vpn3.example.net", "proto": "pptp", "user": "demo", "default_gateway": false,
              "dns_use": false, "dns": "", "ping_host": "", "has_password": true, "auto": false, "rank": null},
-            {"name": "Lab", "addr": "198.51.100.7", "proto": "ikev2", "user": "", "default_gateway": true,
-             "dns_use": false, "dns": "", "ping_host": "", "has_password": false, "auto": false, "rank": null}
+            {"name": "Lab", "addr": "198.51.100.7", "proto": "ikev2", "user": "demo", "default_gateway": true,
+             "dns_use": false, "dns": "", "ping_host": "", "has_password": true, "auto": false, "rank": null}
         ])),
         Request::GetSettings => Ok(json!({
             "monitor": {"enabled": true, "host": "192.0.2.10", "interval_s": 15, "fail_threshold": 4},
