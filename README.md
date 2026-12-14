@@ -8,7 +8,12 @@ Built for servers and shared machines where "somebody must be logged on to keep 
 is not acceptable. Supports PPTP, L2TP/IPsec, SSTP and IKEv2 through the built-in Windows RAS stack
 (no extra drivers). Windows 10 / Server 2016 or newer.
 
-![Main window](screenshots/main-light.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/main-dark.png">
+  <img alt="Main window" src="screenshots/main-light.png">
+</picture>
+
+Light and dark themes: [light](screenshots/main-light.png), [dark](screenshots/main-dark.png).
 
 ## Features
 
