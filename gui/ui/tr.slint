@@ -1,0 +1,7 @@
+// Texts are translated at run time by the program (src/i18n.rs, lang/*.po): the English text
+// is the key. Reading `Tr.rev` makes every text re-evaluate when the language is changed.
+export global Tr {
+    in-out property <int> rev: 0;
+    pure callback t(string, int) -> string;
+    pure callback t1(string, string, int) -> string;
+}

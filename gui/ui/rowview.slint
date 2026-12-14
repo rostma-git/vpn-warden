@@ -1,0 +1,204 @@
+// One profile row of the connections table. A component of its own so that the list can
+// draw the same row twice: in its slot, and as the "ghost" in the user's hand on top of
+// everything (Slint has no dynamic z-order).
+import { Theme, StateDot, Tag, Btn, IconBtn, Toggle } from "theme.slint";
+import { Tr } from "tr.slint";
+
+export struct ProfileRow {
+    name: string,
+    addr: string,
+    proto: string,
+    proto-index: int,
+    user: string,
+    has-password: bool,
+    default-gateway: bool,
+    untested: bool,
+    // "" (inactive) | "connected" | "dialing" | "waiting"
+    state: string,
+    // takes part in automatic failover; rank = position in the chain (0 if not)
+    auto: bool,
+    rank: int,
+    dns-use: bool,
+    dns: string,
+    ping-host: string,
+}
+
+export component ProfileRowView inherits Rectangle {
+    in property <ProfileRow> p;
+    in property <int> idx;
+    in property <int> count;
+    // the row in the user's hand: accent frame
+    in property <bool> lifted: false;
+
+    callback connect();
+    callback disconnect();
+    callback set-auto(bool);
+    callback move(int);
+    callback edit();
+    callback remove();
+    // the grip handle: pointer y inside the handle's own area
+    callback grip-down(length);
+    callback grip-move(length);
+    callback grip-up();
+
+    background: root.lifted ? Theme.accent-tint : (root.p.state == "connected" ? Theme.ok-tint : transparent);
+    border-radius: root.lifted ? 8px : 0px;
+    border-width: root.lifted ? 1px : 0px;
+    border-color: Theme.accent;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        // priority: grip (drag by it), rank badge and chevrons
+        HorizontalLayout {
+            width: 78px;
+            spacing: 6px;
+            VerticalLayout {
+                width: 20px;
+                alignment: center;
+                grip := TouchArea {
+                    width: 20px;
+                    height: 40px;
+                    mouse-cursor: root.lifted ? MouseCursor.grabbing : MouseCursor.grab;
+                    // the row itself stays in its slot while the ghost is dragged, so the
+                    // pointer position inside this area is a stable measure of the movement
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                            root.grip-down(self.mouse-y);
+                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                            root.grip-up();
+                        }
+                    }
+                    moved => {
+                        root.grip-move(self.mouse-y);
+                    }
+                    Image {
+                        x: 1px;
+                        y: 11px;
+                        width: 18px;
+                        height: 18px;
+                        source: @image-url("../icons/grip.png");
+                        colorize: root.lifted ? Theme.accent : (grip.has-hover ? Theme.ink : Theme.dim);
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: root.p.auto ? Theme.accent-tint : Theme.panel;
+                    Text {
+                        text: root.p.auto ? "" + root.p.rank : "–";
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: root.p.auto ? Theme.accent : Theme.dim;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        // profile: ring dot, name + state word, address + warnings
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                StateDot { kind: root.p.state == "connected" ? 1 : (root.p.state == "dialing" ? 2 : (root.p.state == "waiting" ? 3 : 0)); size: 14px; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 3px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: root.p.name;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: root.p.state == "connected" ? Tr.t("Connected", Tr.rev) : (root.p.state == "dialing" ? Tr.t("Connecting", Tr.rev) : (root.p.state == "waiting" ? Tr.t("Waiting", Tr.rev) : ""));
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: root.p.state == "connected" ? Theme.ok : (root.p.state == "dialing" ? Theme.warn : Theme.err);
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    Text {
+                        text: root.p.addr + "  ·  " + (root.p.user == "" ? "—" : root.p.user);
+                        font-size: 12px;
+                        color: Theme.dim;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: (!root.p.has-password ? Tr.t("  ·  no password", Tr.rev) : "") + (!root.p.default-gateway ? Tr.t("  ·  split tunnel", Tr.rev) : "") + (root.p.untested ? Tr.t("  ·  untested", Tr.rev) : "");
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: Theme.warn;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            width: 84px;
+            alignment: center;
+            HorizontalLayout { alignment: start; Tag { text: root.p.proto; } }
+        }
+        VerticalLayout {
+            width: 74px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: start;
+                Toggle {
+                    checked: root.p.auto;
+                    toggled(v) => { root.set-auto(v); }
+                }
+            }
+        }
+        VerticalLayout {
+            width: 112px;
+            alignment: center;
+            if root.p.state == "": Btn {
+                text: Tr.t("Connect", Tr.rev);
+                primary: true;
+                width: 100px;
+                height: 30px;
+                pad: 6px;
+                clicked => { root.connect(); }
+            }
+            if root.p.state != "": Btn {
+                text: Tr.t("Disconnect", Tr.rev);
+                muted: true;
+                width: 100px;
+                height: 30px;
+                pad: 6px;
+                clicked => { root.disconnect(); }
+            }
+        }
+        HorizontalLayout {
+            width: 76px;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                IconBtn { icon: @image-url("../icons/pencil.png"); clicked => { root.edit(); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconBtn { icon: @image-url("../icons/trash.png"); clicked => { root.remove(); } }
+            }
+        }
+    }
+    Rectangle {
+        visible: root.idx < root.count - 1 && !root.lifted;
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+}

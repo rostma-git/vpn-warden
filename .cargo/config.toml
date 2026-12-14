@@ -1,0 +1,4 @@
+# Link the C runtime statically: the executables must run on a clean Windows
+# (Server 2022 without any Visual C++ redistributable) and later on 2008 R2.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

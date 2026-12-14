@@ -1,0 +1,76 @@
+; VPN Warden presets (sample).
+;
+; Copy this file, name the copy VpnWarden.ini and put it NEXT TO THE MSI (same folder, also on a
+; network share used for a group policy or a script installation). The installer reads it while it
+; installs, writes the values into the machine's configuration, and does not keep the file.
+; Without such a file nothing is preset and the program starts with empty values.
+;
+; Another place or name:  msiexec /i VpnWarden.msi /qn PRESETS=C:\path\my-presets.ini
+; Apply again by hand:    stop the service, then   vpnd apply-presets "C:\path\VpnWarden.ini"
+; What was applied (never the values) is noted in %ProgramData%\VpnWarden\logs\presets.log.
+;
+; Format: [sections] and key = value. A comment line starts with ; or # and stands on its own line
+; (a value may contain ; and =, so there are no comments after a value). Yes/no values: yes, no,
+; true, false, on, off, 1, 0. Every key is optional: what is not given stays as it is.
+;
+; Keep the real file out of public places: it may hold a password (see [mail]).
+
+[presets]
+; initial - the settings sections below ([ping] [failover] [mail] [ui]) are applied only on the FIRST
+;           installation on a machine; an upgrade leaves what is configured there alone (default)
+; always  - they are applied on every installation and upgrade (central management: edit the
+;           file and run the installer again; changes made by hand in the program are replaced)
+apply = initial
+
+[profile-defaults]
+; Starting values of NEW profiles (what the "add profile" window and "vpnctl add" start with).
+; They are always applied, also on an upgrade; existing profiles are never changed.
+; Force these DNS servers on the tunnel (up to two IPv4, comma separated):
+dns_use = no
+dns = 192.0.2.53,192.0.2.54
+; Send all traffic through the tunnel (the default gateway of the connection):
+default_gateway = yes
+; Host to ping through the tunnel for this profile; empty = the common one from [ping]:
+ping_host =
+
+[ping]
+; The connectivity check: ICMP echo through the tunnel while a VPN is wanted.
+enabled = no
+host = 1.1.1.1
+; seconds between probes (3 or more) and failed probes in a row before the alert:
+interval = 15
+threshold = 4
+
+[failover]
+; Automatic switching between the profiles marked "auto". It needs the ping check: it is
+; switched on together with it.
+enabled = no
+; minutes of stable link before returning to a better profile (1-240):
+stable_minutes = 5
+; failed dial attempts in a row before switching (1-20):
+dial_failures = 3
+
+[mail]
+; Alert mails.
+enabled = no
+smtp = mail.example.com
+port = 25
+; none | starttls | tls
+security = none
+; empty user = no authentication
+user =
+; WARNING: the password is plain text in this file. It is stored encrypted on the machine and the
+; installer never copies it anywhere, but the file itself stays where you put it: protect it,
+; or leave the password empty and enter it once in the program.
+password =
+from = vpn-warden@example.com
+to = admin@example.com, ops@example.com
+cc =
+subject = [VPN]
+; which events send a mail: outage, failover, failback
+events = outage, failover, failback
+
+[ui]
+; Default interface language of this machine: a code of a translation (en, ru, uk, or a file you
+; added to the lang folder). Empty or absent = the Windows language. Users can still choose their own.
+language =

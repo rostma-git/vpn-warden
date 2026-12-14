@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VPN Warden installer (WiX 3). Build: build-msi.cmd.
+     Silent install:    msiexec /i VpnWarden.msi /qn            (optional: UILANG=ru|uk|en|<code of a lang\*.po>)
+     Silent uninstall:  msiexec /x VpnWarden.msi /qn            (keeps the data folder)
+                        msiexec /x VpnWarden.msi /qn PURGE_DATA=1   (also deletes %ProgramData%\VpnWarden)
+     The UpgradeCode never changes, so a newer package replaces the older one; the tunnels stay up
+     during an upgrade. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+  <Product Id="*" Name="VPN Warden" Language="1033" Version="$(var.Version)" Manufacturer="VPN Warden project"
+           UpgradeCode="{7C1D5E2A-4B8F-4C39-9A61-2E5D8F0B3A47}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"
+             Description="VPN connections owned by a SYSTEM service" Comments="VPN Warden keeps VPN connections up as a Windows service." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of VPN Warden is already installed." AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="CmdIcon.exe" SourceFile="C:\Windows\System32\cmd.exe" />
+
+    <!-- "Programs and Features" / Settings > Apps: the icon of the program (icon.ico, the one of the GUI exe),
+         no "Change" button (there is nothing to modify; repair and uninstall stay) -->
+    <Icon Id="AppIcon.ico" SourceFile="$(var.Src)\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- VersionNT is unreliable here (msiexec reports 603 on Windows 10 without a compat manifest),
+         so read the real build number: 10240 = Windows 10 / Server 2016, the minimum for the Rust runtime -->
+    <Property Id="WINBUILD">
+      <RegistrySearch Id="WinBuildSearch" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="VPN Warden needs Windows 10 / Windows Server 2016 or newer."><![CDATA[Installed OR (WINBUILD >= 10240)]]></Condition>
+
+    <!-- an open GUI or console would keep the old exe in memory (and showed an old version
+         next to the new MSI one): close them for the upgrade, politely first, then by force.
+         The tunnels belong to the service and are not affected. -->
+    <util:CloseApplication Id="CloseGui" Target="vpnm-gui.exe" Description="VPN Warden" CloseMessage="yes" ElevatedCloseMessage="yes" RebootPrompt="no" TerminateProcess="1" />
+    <util:CloseApplication Id="CloseTui" Target="vpntui.exe" Description="VPN Warden Console" CloseMessage="yes" ElevatedCloseMessage="yes" RebootPrompt="no" TerminateProcess="1" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="VPN Warden">
+          <Directory Id="LANGDIR" Name="lang" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="MenuDir" Name="VPN Warden" />
+      </Directory>
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="Service" Guid="*" Win64="yes">
+        <File Id="VpndExe" Source="$(var.Src)\vpnd.exe" KeyPath="yes" />
+        <!-- LocalSystem, automatic start, `vpnd service` entry point. The service keeps its short name
+             "vpnd" (scripts, monitoring); the name people see in services.msc is "VPN Warden". -->
+        <ServiceInstall Id="VpndSvc" Name="vpnd" DisplayName="VPN Warden" Type="ownProcess" Start="auto"
+                        Account="LocalSystem" ErrorControl="normal" Arguments="service" Vital="yes"
+                        Description="VPN Warden: keeps VPN connections up as a SYSTEM service (they survive user logon/logoff) and reconnects them automatically" />
+        <!-- stopping the service leaves the connections up, so upgrades do not drop them -->
+        <ServiceControl Id="VpndCtl" Name="vpnd" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        <util:ServiceConfig ServiceName="vpnd" FirstFailureActionType="restart" SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart" RestartServiceDelayInSeconds="5" ResetPeriodInDays="1" />
+        <!-- the program folder is removed with the last file, unless the user put own files into it -->
+        <RemoveFolder Id="RemoveInstallDir" Directory="INSTALLFOLDER" On="uninstall" />
+      </Component>
+      <Component Id="Cli" Guid="*" Win64="yes">
+        <File Id="VpnctlExe" Source="$(var.Src)\vpnctl.exe" KeyPath="yes" />
+        <!-- vpnctl and vpntui callable from any console -->
+        <Environment Id="PathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" Permanent="no" />
+      </Component>
+      <Component Id="Tui" Guid="*" Win64="yes">
+        <File Id="VpntuiExe" Source="$(var.Src)\vpntui.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="Lic" Guid="*" Win64="yes">
+        <File Id="InterLicense" Source="$(var.Src)\Inter-LICENSE.txt" KeyPath="yes" />
+      </Component>
+      <Component Id="Gui" Guid="*" Win64="yes">
+        <File Id="GuiExe" Source="$(var.Src)\vpnm-gui.exe" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- translations: plain .po files; more can be dropped into this folder later (no rebuild needed).
+         Files added by the user stay on upgrade and uninstall (the folder is then not removed). -->
+    <DirectoryRef Id="LANGDIR">
+      <Component Id="LangRuC" Guid="*" Win64="yes">
+        <File Id="LangRu" Source="$(var.Src)\lang\ru.po" KeyPath="yes" />
+        <RemoveFolder Id="RemoveLangDir" Directory="LANGDIR" On="uninstall" />
+      </Component>
+      <Component Id="LangUkC" Guid="*" Win64="yes">
+        <File Id="LangUk" Source="$(var.Src)\lang\uk.po" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="MenuDir">
+      <Component Id="Shortcuts" Guid="*" Win64="yes">
+        <Shortcut Id="GuiLink" Name="VPN Warden" Target="[INSTALLFOLDER]vpnm-gui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="TuiLink" Name="VPN Warden Console" Description="Text interface" Icon="CmdIcon.exe" IconIndex="0" Target="[INSTALLFOLDER]vpntui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\VpnWarden" Name="shortcuts" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="VPN Warden" Level="1">
+      <ComponentRef Id="Service" />
+      <ComponentRef Id="Cli" />
+      <ComponentRef Id="Tui" />
+      <ComponentRef Id="Gui" />
+      <ComponentRef Id="Lic" />
+      <ComponentRef Id="LangRuC" />
+      <ComponentRef Id="LangUkC" />
+      <ComponentRef Id="Shortcuts" />
+    </Feature>
+
+    <!-- Interface language: by default the Windows language (uk/ru/en, else en). To fix a machine default at
+         install time: msiexec /i VpnWarden.msi UILANG=ru (written to ui.ini by "vpnd lang"). -->
+    <Property Id="UILANG" Secure="yes" />
+    <CustomAction Id="SetUiLang" FileKey="VpndExe" ExeCommand="lang [UILANG]" Execute="deferred" Impersonate="no" Return="check" />
+
+    <!-- Presets: a file named VpnWarden.ini next to the MSI (or the file given as PRESETS=path-to-file.ini) holds
+         the administrator's starting values (DNS, ping, failover, mail, language). It is read once while the
+         service is stopped and its values go into the machine configuration; see VpnWarden.ini.sample. -->
+    <Property Id="PRESETS" Secure="yes" />
+    <CustomAction Id="ApplyPresetsNextToMsi" FileKey="VpndExe" ExeCommand="apply-presets &quot;[OriginalDatabase]&quot;" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="ApplyPresetsFromProperty" FileKey="VpndExe" ExeCommand="apply-presets &quot;[PRESETS]&quot;" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <!-- Uninstall (a real one, not an upgrade). The order matters:
+           1. the service is stopped (by ServiceControl) so it cannot redial;
+           2. our tunnels are hung up and OUR phonebook entries are removed (foreign ones never);
+           3. only with PURGE_DATA=1: the data folder (profiles, encrypted passwords, logs, backups) is deleted;
+           4. files, shortcuts, the PATH entry and the service are removed.
+         Without PURGE_DATA the data folder stays, so a reinstall finds the profiles again.
+         Per-user settings (%APPDATA%\VpnWarden: language, look) are left; Windows cannot enumerate them. -->
+    <Property Id="PURGE_DATA" Secure="yes" />
+    <CustomAction Id="CleanupConnections" FileKey="VpndExe" ExeCommand="cleanup" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="PurgeDataFolder" FileKey="VpndExe" ExeCommand="purge-data" Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="ApplyPresetsNextToMsi" After="InstallFiles"><![CDATA[NOT REMOVE AND PRESETS=""]]></Custom>
+      <Custom Action="ApplyPresetsFromProperty" After="InstallFiles"><![CDATA[NOT REMOVE AND PRESETS<>""]]></Custom>
+      <Custom Action="SetUiLang" After="InstallFiles"><![CDATA[UILANG<>"" AND NOT REMOVE]]></Custom>
+      <Custom Action="CleanupConnections" After="StopServices"><![CDATA[REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE]]></Custom>
+      <Custom Action="PurgeDataFolder" After="CleanupConnections"><![CDATA[REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND PURGE_DATA="1"]]></Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

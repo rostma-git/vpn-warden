@@ -1,0 +1,38 @@
+[package]
+name = "vpnm-gui"
+version = "0.1.24"
+edition = "2021"
+description = "VPN Warden GUI: native Slint window, software renderer, thin client over the vpnd named pipe"
+license = "GPL-3.0-only"
+repository = "https://github.com/rostma-git/vpn-warden"
+
+[[bin]]
+name = "vpnm-gui"
+path = "src/main.rs"
+
+[dependencies]
+vpnm = { path = ".." }
+serde_json = "1"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+slint = { version = "1", default-features = false, features = [
+  "std",
+  "compat-1-2",
+  "backend-winit",
+  "renderer-software",
+  "software-renderer-systemfonts",
+  "image-default-formats",
+] }
+
+[build-dependencies]
+slint-build = "1"
+embed-resource = "2"

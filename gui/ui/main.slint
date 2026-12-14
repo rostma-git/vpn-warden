@@ -1,0 +1,1222 @@
+import { ScrollView, TextEdit, Palette, ComboBox } from "std-widgets.slint";
+import { Theme, StateDot, Tag, Btn, IconBtn, Toggle, ToggleRow, Segmented, Card, NavItem } from "theme.slint";
+import "../fonts/Inter-Medium.ttf";
+import "../fonts/Inter-Regular.ttf";
+import "../fonts/Inter-SemiBold.ttf";
+import "../fonts/Inter-Bold.ttf";
+import { ProfileRow, ProfileRowView } from "rowview.slint";
+export { ProfileRow }
+import { Tr } from "tr.slint";
+export { Tr }
+
+/// Implemented in Rust through the OS: physical-key state and the Windows clipboard.
+/// Slint matches Ctrl+V/C/X/A by the typed character, which is a Cyrillic letter on a
+/// Russian layout, so the shortcuts never fired there (and paste into password fields
+/// was not offered at all).
+export global Keys {
+    callback down(int) -> bool;
+    callback clipboard() -> string;
+    callback copy(string);
+}
+
+// Own text field instead of std-widgets LineEdit: LineEdit's built-in "clear" icon is a
+// conditional that Slint 1.14 destroys in the middle of rendering when the field loses
+// focus, which panics the renderer ("RefCell already borrowed"). No conditionals here.
+component Field inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    in property <string> placeholder;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> field-enabled: true;
+    property <bool> reveal: false;
+    spacing: 5px;
+    Text {
+        text: root.label;
+        font-size: 12px;
+        font-weight: 600;
+        color: Theme.mid;
+    }
+    FocusScope {
+        height: 36px;
+        preferred-width: 120px;
+        min-width: 20px;
+        horizontal-stretch: 1;
+        // Layout-independent clipboard shortcuts via the physical keys
+        // (V=86, A=65, C=67, X=88, Insert=45). Secret fields allow paste, never copy/cut.
+        capture-key-pressed(event) => {
+            if (!root.field-enabled) {
+                return EventResult.reject;
+            }
+            if (event.modifiers.control && Keys.down(86)) {
+                root.value = root.value + Keys.clipboard();
+                return EventResult.accept;
+            }
+            if (event.modifiers.shift && Keys.down(45)) {
+                root.value = root.value + Keys.clipboard();
+                return EventResult.accept;
+            }
+            if (event.modifiers.control && Keys.down(65)) {
+                edit.select-all();
+                return EventResult.accept;
+            }
+            if (event.modifiers.control && root.input-type != InputType.password && (Keys.down(67) || Keys.down(45))) {
+                Keys.copy(root.value);
+                return EventResult.accept;
+            }
+            if (((event.modifiers.control && Keys.down(88)) || (event.modifiers.shift && Keys.down(46))) && root.input-type != InputType.password) {
+                Keys.copy(root.value);
+                root.value = "";
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+        box := Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 6px;
+            background: Theme.bg;
+            border-width: edit.has-focus ? 2px : 1px;
+            border-color: edit.has-focus ? Theme.accent : Theme.line2;
+            opacity: root.field-enabled ? 1.0 : 0.5;
+            Text {
+                x: 11px;
+                width: parent.width - 22px;
+                height: parent.height;
+                vertical-alignment: center;
+                text: root.placeholder;
+                font-size: 14px;
+                color: Theme.dim;
+                visible: root.value == "";
+                overflow: elide;
+            }
+            edit := TextInput {
+                x: 11px;
+                width: parent.width - (root.input-type == InputType.password ? 50px : 22px);
+                height: parent.height;
+                vertical-alignment: center;
+                text <=> root.value;
+                enabled: root.field-enabled;
+                font-size: 14px;
+                color: Theme.ink;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                single-line: true;
+                input-type: (root.input-type == InputType.password && root.reveal) ? InputType.text : root.input-type;
+            }
+            // right-click menu (the std LineEdit had one; this field is our own)
+            ContextMenuArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width - (root.input-type == InputType.password ? 40px : 0px);
+                height: parent.height;
+                Menu {
+                    MenuItem {
+                        title: Tr.t("Cut", Tr.rev);
+                        enabled: root.field-enabled && root.input-type != InputType.password;
+                        activated => { Keys.copy(root.value); root.value = ""; }
+                    }
+                    MenuItem {
+                        title: Tr.t("Copy", Tr.rev);
+                        enabled: root.input-type != InputType.password && root.value != "";
+                        activated => { Keys.copy(root.value); }
+                    }
+                    MenuItem {
+                        title: Tr.t("Paste", Tr.rev);
+                        enabled: root.field-enabled;
+                        activated => { root.value = root.value + Keys.clipboard(); }
+                    }
+                    MenuItem {
+                        title: Tr.t("Select all", Tr.rev);
+                        activated => { edit.focus(); edit.select-all(); }
+                    }
+                }
+            }
+            // show/hide for secret fields
+            TouchArea {
+                x: parent.width - 38px;
+                width: 38px;
+                height: parent.height;
+                enabled: root.input-type == InputType.password;
+                clicked => { root.reveal = !root.reveal; }
+                Image {
+                    x: (parent.width - 18px) / 2;
+                    y: (parent.height - 18px) / 2;
+                    width: 18px;
+                    height: 18px;
+                    source: root.reveal ? @image-url("../icons/eye-open.png") : @image-url("../icons/eye-closed.png");
+                    colorize: Theme.dim;
+                    visible: root.input-type == InputType.password;
+                }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "VPN Warden";
+
+    default-font-family: "Inter";
+    default-font-weight: 500;
+    default-font-size: 13px;
+    min-width: 820px;
+    min-height: 560px;
+    preferred-width: 1000px;
+    preferred-height: 740px;
+    background: Theme.bg;
+
+    // ---- state pushed from Rust
+    in-out property <int> page: 0;
+    in property <bool> service-ok: false;
+    in property <string> banner;
+    in property <int> hero-kind: 0; // 0 off, 1 ok, 2 busy, 3 error
+    in property <string> hero-title;
+    in property <string> hero-sub;
+    in property <string> failover-text;
+    in property <bool> failover-on;
+    in property <bool> resume-visible;
+    in property <[ProfileRow]> profiles;
+    in-out property <string> log-text;
+    in-out property <string> toast;
+
+    // ---- profile dialog
+    in-out property <bool> dlg-open: false;
+    in-out property <bool> dlg-edit: false;
+    in-out property <string> dlg-name;
+    in-out property <string> dlg-orig; // name when the dialog was opened ("" = new profile)
+    in-out property <string> dlg-addr;
+    in-out property <int> dlg-proto: 0;
+    in-out property <string> dlg-user;
+    in-out property <string> dlg-pass;
+    in-out property <string> dlg-psk;
+    in-out property <bool> dlg-gw: true;
+    in-out property <bool> dlg-auto: false;
+    in-out property <bool> dlg-dns-on: false;
+    in-out property <string> dlg-dns: "";
+    // starting values of a NEW profile (the machine's presets, delivered with the status)
+    in property <bool> def-dns-on: false;
+    in property <string> def-dns: "";
+    in property <bool> def-gw: true;
+    in property <string> def-ping-host: "";
+    in-out property <string> dlg-ping-host: "";
+    in-out property <string> dlg-error;
+    in-out property <string> confirm-name;
+
+    // ---- settings
+    in-out property <bool> mon-enabled;
+    in-out property <string> mon-host;
+    in-out property <string> mon-interval;
+    in-out property <string> mon-threshold;
+    in-out property <bool> fo-enabled;
+    in-out property <string> fo-stable;
+    in-out property <string> fo-dialfail;
+    in-out property <bool> mail-ev-outage: true;
+    in-out property <bool> mail-ev-failover: true;
+    in-out property <bool> mail-ev-failback: true;
+    in-out property <bool> mail-enabled;
+    in-out property <string> mail-smtp;
+    in-out property <string> mail-port;
+    in-out property <int> mail-security: 0;
+    in-out property <string> mail-user;
+    in-out property <string> mail-pass;
+    in-out property <string> mail-pass-hint;
+    in-out property <string> mail-from;
+    in-out property <string> mail-subject;
+    in-out property <string> mail-to;
+    in-out property <string> mail-cc;
+    in-out property <string> mail-result;
+
+    // ---- appearance: 0 = like the system, 1 = light, 2 = dark (saved per user by Rust)
+    in-out property <int> theme-mode: 0;
+    callback theme-changed(int);
+    // index of the language in force (own choice or the machine default) in lang-names
+    in-out property <int> lang-mode: 0;
+    in property <[string]> lang-names: ["English"];
+    // scroll position of the settings page (the command line can set it, for documentation screenshots)
+    in-out property <length> settings-scroll-y: 0px;
+    callback lang-changed(int);
+    property <bool> sys-dark: false;
+    init => {
+        root.sys-dark = Palette.color-scheme == ColorScheme.dark;
+    }
+    // called by Rust at startup (saved choice) and by the switch in the settings
+    public function apply-theme() {
+        Palette.color-scheme = (root.theme-mode == 2 || (root.theme-mode == 0 && root.sys-dark)) ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    // ---- drag-and-drop of the profile rows (by the grip handle)
+    in-out property <int> drag-from: -1; // index of the row in the hand, -1 = none
+    in-out property <bool> drag-settle: false; // dropped; waiting for the service to confirm the new order
+    in-out property <int> drag-over: 0; // the index it takes if dropped now
+    in-out property <length> drag-top: 0px; // top edge of the dragged row inside the list
+    property <length> drag-press: 0px; // pointer y inside the grip at the moment of the grab
+    in-out property <bool> anim-on: true; // sliding rows; off = they jump (slow remote desktops)
+    callback anim-changed(bool);
+
+    // Where row `j` is drawn. The dragged row follows the mouse, the rows it passes slide
+    // aside; after the drop everything is already where the new order puts it.
+    pure function row-y(j: int) -> length {
+        if (root.drag-from < 0) {
+            return j * 64px;
+        }
+        if (j == root.drag-from) {
+            // the real row waits (hidden) where it will end up; the ghost is what moves
+            return root.drag-settle ? root.drag-over * 64px : j * 64px;
+        }
+        if (root.drag-from < root.drag-over && j > root.drag-from && j <= root.drag-over) {
+            return (j - 1) * 64px;
+        }
+        if (root.drag-from > root.drag-over && j >= root.drag-over && j < root.drag-from) {
+            return (j + 1) * 64px;
+        }
+        return j * 64px;
+    }
+
+    function finish-drag(name: string) {
+        if (root.drag-over == root.drag-from) {
+            root.drag-from = -1;
+            root.drag-settle = false;
+        } else {
+            root.drag-settle = true;
+            root.move-profile(name, root.drag-over - root.drag-from);
+        }
+    }
+
+    callback connect(string);
+    callback disconnect();
+    callback delete-profile(string);
+    callback save-profile(string, string, int, string, string, string, bool, bool, string, bool, string, string);
+    callback move-profile(string, int);
+    callback set-auto(string, bool);
+    callback toggle-failover(bool);
+    callback resume-auto();
+    callback show-about();
+    in-out property <bool> about-open: false;
+    in-out property <string> about-text;
+    callback page-changed(int);
+    callback save-failover();
+    callback save-monitor();
+    callback save-mail();
+    callback test-mail();
+    callback refresh-log();
+
+    public function new-dialog() {
+        root.dlg-edit = false;
+        root.dlg-error = "";
+        root.dlg-pass = "";
+        root.dlg-psk = "";
+        root.dlg-name = "";
+        root.dlg-orig = "";
+        root.dlg-addr = "";
+        root.dlg-proto = 0;
+        root.dlg-user = "";
+        root.dlg-gw = root.def-gw;
+        root.dlg-auto = false;
+        root.dlg-dns-on = root.def-dns-on;
+        root.dlg-dns = root.def-dns;
+        root.dlg-ping-host = root.def-ping-host;
+        root.dlg-open = true;
+    }
+
+    public function open-dialog(row: ProfileRow) {
+        root.dlg-edit = true;
+        root.dlg-error = "";
+        root.dlg-pass = "";
+        root.dlg-psk = "";
+        root.dlg-name = row.name;
+        root.dlg-orig = row.name;
+        root.dlg-addr = row.addr;
+        root.dlg-proto = row.proto-index;
+        root.dlg-user = row.user;
+        root.dlg-gw = row.default-gateway;
+        root.dlg-auto = row.auto;
+        root.dlg-dns-on = row.dns-use;
+        root.dlg-dns = row.dns;
+        root.dlg-ping-host = row.ping-host;
+        root.dlg-open = true;
+    }
+
+    Timer {
+        interval: 4s;
+        running: root.toast != "";
+        triggered => { root.toast = ""; }
+    }
+
+    // safety net: if the service never confirms the new order, the row goes home
+    Timer {
+        interval: 1500ms;
+        running: root.drag-settle;
+        triggered => {
+            root.drag-from = -1;
+            root.drag-settle = false;
+        }
+    }
+
+    HorizontalLayout {
+        // ------------------------------------------------ sidebar
+        Rectangle {
+            width: 210px;
+            background: Theme.side;
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: Theme.line;
+            }
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 13px;
+                padding-top: 18px;
+                padding-bottom: 14px;
+                spacing: 2px;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-bottom: 18px;
+                    spacing: 10px;
+                    Rectangle {
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 7px;
+                        background: Theme.accent;
+                        Image {
+                            x: 5px;
+                            y: 5px;
+                            width: 16px;
+                            height: 16px;
+                            source: @image-url("../icons/shield-check.png");
+                            colorize: Theme.on-accent;
+                        }
+                    }
+                    Text {
+                        text: "VPN Warden";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
+                }
+                NavItem { text: Tr.t("Connections", Tr.rev); icon: @image-url("../icons/shield.png"); active: root.page == 0; clicked => { root.page = 0; root.page-changed(0); } }
+                NavItem { text: Tr.t("Settings", Tr.rev); icon: @image-url("../icons/sliders.png"); active: root.page == 1; clicked => { root.page = 1; root.page-changed(1); } }
+                NavItem { text: Tr.t("Log", Tr.rev); icon: @image-url("../icons/file-text.png"); active: root.page == 2; clicked => { root.page = 2; root.page-changed(2); } }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    padding-left: 8px;
+                    spacing: 6px;
+                    Rectangle {
+                        height: 28px;
+                        horizontal-stretch: 1;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: root.service-ok ? Theme.ok-line : Theme.err-line;
+                        background: root.service-ok ? Theme.ok-tint : Theme.err-tint;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 7px;
+                                height: 7px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 4px;
+                                background: root.service-ok ? Theme.ok : Theme.err;
+                            }
+                            Text {
+                                text: root.service-ok ? Tr.t("Service is running", Tr.rev) : Tr.t("No connection to the service", Tr.rev);
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: root.service-ok ? Theme.ok : Theme.err;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                    // small unobtrusive "i": versions of the program and of the installer
+                    IconBtn {
+                        icon: @image-url("../icons/info.png");
+                        width: 28px;
+                        height: 28px;
+                        clicked => { root.show-about(); }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ content
+        // Left margin 32; right margin 16 + the 16 px "scrollbar gutter" every page
+        // keeps on its own, so the visible right margin is 32 like the left one.
+        VerticalLayout {
+            padding-left: 32px;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            padding-right: 16px;
+            spacing: 0px;
+
+            HorizontalLayout {
+                visible: root.banner != "";
+                height: root.banner != "" ? 60px : 0px;
+                padding-right: 16px;
+                Rectangle {
+                    y: 0px;
+                    height: 40px;
+                    border-radius: 8px;
+                    background: Theme.err-tint;
+                    border-width: 1px;
+                    border-color: Theme.err-line;
+                    Text {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        text: root.banner;
+                        font-weight: 600;
+                        color: Theme.err;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            // ---------------- page 0: connections
+            if root.page == 0: VerticalLayout {
+                spacing: 20px;
+
+                // status card: colour of the state, check details inside, never jumps
+                HorizontalLayout {
+                    padding-right: 16px;
+                    Rectangle {
+                        height: hero-box.preferred-height;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.edge(root.hero-kind);
+                        background: Theme.tint(root.hero-kind);
+                        hero-box := VerticalLayout {
+                            HorizontalLayout {
+                                padding: 18px;
+                                padding-left: 20px;
+                                padding-right: 20px;
+                                spacing: 16px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    StateDot { kind: root.hero-kind; size: 22px; }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 3px;
+                                    Text {
+                                        text: root.hero-title;
+                                        font-size: 18px;
+                                        font-weight: 600;
+                                        color: Theme.ink;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: root.hero-sub;
+                                        font-size: 13px;
+                                        color: Theme.mid;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: end;
+                                    if root.resume-visible: VerticalLayout {
+                                        alignment: center;
+                                        Btn {
+                                            text: Tr.t("Resume automation", Tr.rev);
+                                            height: 30px;
+                                            clicked => { root.resume-auto(); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: Tr.t("Auto-switching", Tr.rev);
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            color: Theme.ink;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            width: 34px;
+                                            text: root.failover-on ? Tr.t("on", Tr.rev) : Tr.t("off", Tr.rev);
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            color: root.failover-on ? Theme.accent : Theme.err;
+                                            horizontal-alignment: right;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Toggle {
+                                            checked: root.failover-on;
+                                            off-color: Theme.err;
+                                            toggled(v) => { root.toggle-failover(v); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-right: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: Tr.t("Profiles", Tr.rev);
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "" + root.profiles.length;
+                        font-size: 15px;
+                        color: Theme.dim;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Btn {
+                        text: Tr.t("Add profile", Tr.rev);
+                        icon: @image-url("../icons/plus.png");
+                        primary: true;
+                        clicked => { root.new-dialog(); }
+                    }
+                }
+
+                Text {
+                    visible: root.profiles.length == 0;
+                    height: root.profiles.length == 0 ? 20px : 0px;
+                    text: Tr.t("No profiles yet. Add the first one.", Tr.rev);
+                    color: Theme.dim;
+                }
+
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        padding-right: 16px; // keep clear of the scrollbar
+                        Rectangle {
+                            height: 34px + root.profiles.length * 64px;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Theme.line;
+                            background: Theme.bg;
+                            clip: true;
+                            // table header (the rows below are placed by hand, see row-y())
+                            Rectangle {
+                                y: 0px;
+                                height: 32px;
+                                background: Theme.panel;
+                                    Rectangle {
+                                        y: parent.height - 1px;
+                                        height: 1px;
+                                        background: Theme.line;
+                                    }
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Text { width: 78px; text: Tr.t("PRIORITY", Tr.rev); font-size: 11px; font-weight: 600; color: Theme.dim; vertical-alignment: center; letter-spacing: 0.3px; }
+                                        Text { text: Tr.t("PROFILE", Tr.rev); font-size: 11px; font-weight: 600; color: Theme.dim; vertical-alignment: center; letter-spacing: 0.3px; horizontal-stretch: 1; }
+                                        Text { width: 84px; text: Tr.t("PROTOCOL", Tr.rev); font-size: 11px; font-weight: 600; color: Theme.dim; vertical-alignment: center; letter-spacing: 0.3px; }
+                                        Text { width: 74px; text: Tr.t("AUTO", Tr.rev); font-size: 11px; font-weight: 600; color: Theme.dim; vertical-alignment: center; letter-spacing: 0.3px; }
+                                        Rectangle { width: 188px; }
+                                    }
+                                }
+                            rows-area := Rectangle {
+                                y: 32px;
+                                height: root.profiles.length * 64px;
+                                for p[i] in root.profiles: ProfileRowView {
+                                    x: 0px;
+                                    y: root.row-y(i);
+                                    width: parent.width;
+                                    height: 64px;
+                                    animate y {
+                                        duration: root.anim-on ? 160ms : 0ms;
+                                        easing: ease-out;
+                                    }
+                                    p: p;
+                                    idx: i;
+                                    count: root.profiles.length;
+                                    // while the row is in the hand (and while it settles) its ghost, drawn
+                                    // below, is what the user sees
+                                    opacity: root.drag-from == i ? 0 : 1;
+                                    connect => { root.connect(p.name); }
+                                    disconnect => { root.disconnect(); }
+                                    set-auto(v) => { root.set-auto(p.name, v); }
+                                    move(d) => { root.move-profile(p.name, d); }
+                                    edit => { root.open-dialog(p); }
+                                    remove => { root.confirm-name = p.name; }
+                                    grip-down(my) => {
+                                        if (root.drag-from < 0) {
+                                            root.drag-press = my;
+                                            root.drag-top = i * 64px;
+                                            root.drag-over = i;
+                                            root.drag-settle = false;
+                                            root.drag-from = i;
+                                        }
+                                    }
+                                    grip-move(my) => {
+                                        if (root.drag-from == i && !root.drag-settle) {
+                                            root.drag-top = max(0px, min(root.profiles.length * 64px - 64px, i * 64px + (my - root.drag-press)));
+                                            root.drag-over = max(0, min(root.profiles.length - 1, Math.floor((root.drag-top + 32px) / 64px)));
+                                        }
+                                    }
+                                    grip-up() => {
+                                        if (root.drag-from == i && !root.drag-settle) {
+                                            root.finish-drag(p.name);
+                                        }
+                                    }
+                                }
+                                // the row in the hand, drawn above all the others
+                                for p[i] in root.profiles: ProfileRowView {
+                                    visible: root.drag-from == i;
+                                    x: 0px;
+                                    // follows the pointer exactly; after the drop it slides into its slot
+                                    y: root.drag-settle ? root.drag-over * 64px : root.drag-top;
+                                    animate y {
+                                        duration: (root.anim-on && root.drag-settle) ? 160ms : 0ms;
+                                        easing: ease-out;
+                                    }
+                                    width: parent.width;
+                                    height: 64px;
+                                    p: p;
+                                    idx: i;
+                                    count: root.profiles.length;
+                                    lifted: true;
+                                }
+                            }
+                        }
+                        Text {
+                            text: Tr.t("Priority is the order in the list. Only profiles with “Auto” switched on take part in auto-switching.", Tr.rev);
+                            font-size: 12px;
+                            color: Theme.dim;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                // details of the checks and warnings: its own strip BELOW the list, so it
+                // can grow and shrink without moving anything above it
+                HorizontalLayout {
+                    padding-right: 16px;
+                    Rectangle {
+                        visible: root.failover-text != "";
+                        height: root.failover-text == "" ? 0px : det.preferred-height + 26px;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        background: Theme.panel;
+                        det := Text {
+                            x: 16px;
+                            y: 13px;
+                            width: parent.width - 32px;
+                            text: root.failover-text;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Theme.mid;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            // ---------------- page 1: settings
+            if root.page == 1: VerticalLayout {
+                spacing: 20px;
+                ScrollView {
+                    viewport-y <=> root.settings-scroll-y;
+                    // Content is exactly as wide as the visible area (window - sidebar 210 -
+                    // margins 32 + 16 + gutter 16): no horizontal scrolling.
+                    VerticalLayout {
+                        width: root.width - 258px;
+                        spacing: 16px;
+                        alignment: start;
+                        padding-right: 16px;
+                        Card {
+                            height: look-box.preferred-height;
+                            look-box := VerticalLayout {
+                                padding: 20px;
+                                spacing: 10px;
+                                Text { text: Tr.t("Appearance", Tr.rev); font-size: 13px; font-weight: 600; color: Theme.ink; }
+                                Segmented {
+                                    model: [Tr.t("As in the system", Tr.rev), Tr.t("Light", Tr.rev), Tr.t("Dark", Tr.rev)];
+                                    current-index <=> root.theme-mode;
+                                    selected(i) => {
+                                        root.apply-theme();
+                                        root.theme-changed(i);
+                                    }
+                                }
+                                Rectangle { height: 1px; background: Theme.line; }
+                                Text { text: Tr.t("Language", Tr.rev); font-size: 13px; font-weight: 600; color: Theme.ink; }
+                                ComboBox {
+                                    model: root.lang-names;
+                                    current-index <=> root.lang-mode;
+                                    selected(v) => { root.lang-changed(self.current-index); }
+                                }
+                                Rectangle { height: 1px; background: Theme.line; }
+                                ToggleRow {
+                                    text: Tr.t("Smooth profile movement", Tr.rev);
+                                    hint: Tr.t("Turn off if it is jerky over a remote desktop.", Tr.rev);
+                                    checked <=> root.anim-on;
+                                    toggled(v) => { root.anim-changed(v); }
+                                }
+                            }
+                        }
+                        Card {
+                            height: mon-box.preferred-height;
+                            mon-box := VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                ToggleRow { text: Tr.t("Connectivity check", Tr.rev); hint: Tr.t("Watch the link through the VPN (ping)", Tr.rev); checked <=> root.mon-enabled; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("Ping address", Tr.rev); value <=> root.mon-host; placeholder: "1.1.1.1"; horizontal-stretch: 2; }
+                                    Field { label: Tr.t("Interval, s", Tr.rev); value <=> root.mon-interval; horizontal-stretch: 1; }
+                                    Field { label: Tr.t("Consecutive failures threshold", Tr.rev); value <=> root.mon-threshold; horizontal-stretch: 1; }
+                                }
+                                Text {
+                                    text: Tr.t("An alert is sent after a series of failed probes and once more on recovery.", Tr.rev);
+                                    font-size: 12px;
+                                    color: Theme.dim;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Btn { text: Tr.t("Save", Tr.rev); primary: true; clicked => { root.save-monitor(); } }
+                                }
+                            }
+                        }
+
+                        Card {
+                            height: fo-box.preferred-height;
+                            fo-box := VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                ToggleRow { text: Tr.t("Auto-switching between VPNs", Tr.rev); hint: Tr.t("Profiles with “Auto” on, priority = order in the list", Tr.rev); off-color: Theme.err; checked <=> root.fo-enabled; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("Return to the best one after stable link, min", Tr.rev); value <=> root.fo-stable; }
+                                    Field { label: Tr.t("Failed dial attempts in a row before switching", Tr.rev); value <=> root.fo-dialfail; }
+                                }
+                                Text {
+                                    text: Tr.t("On ping failure: switch to the next profile of the chain. If there is only one profile (or auto-switching is off) the tunnel is left alone and you are only alerted. Do not add VPNs that change the external IP to the chain.", Tr.rev);
+                                    font-size: 12px;
+                                    color: Theme.dim;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Btn { text: Tr.t("Save", Tr.rev); primary: true; clicked => { root.save-failover(); } }
+                                }
+                            }
+                        }
+
+                        Card {
+                            height: mail-box.preferred-height;
+                            mail-box := VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                ToggleRow { text: Tr.t("Mail alerts", Tr.rev); hint: Tr.t("Send alerts by mail", Tr.rev); checked <=> root.mail-enabled; }
+                                Text { text: Tr.t("Events", Tr.rev); font-size: 12px; font-weight: 600; color: Theme.mid; }
+                                ToggleRow { text: Tr.t("Link lost / restored", Tr.rev); checked <=> root.mail-ev-outage; }
+                                ToggleRow { text: Tr.t("Switch to a reserve", Tr.rev); checked <=> root.mail-ev-failover; }
+                                ToggleRow { text: Tr.t("Return to the main one", Tr.rev); checked <=> root.mail-ev-failback; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("SMTP server", Tr.rev); value <=> root.mail-smtp; placeholder: "mail.example.local"; horizontal-stretch: 2; }
+                                    Field { label: Tr.t("Port", Tr.rev); value <=> root.mail-port; horizontal-stretch: 1; }
+                                }
+                                VerticalLayout {
+                                    spacing: 5px;
+                                    Text { text: Tr.t("Security", Tr.rev); font-size: 12px; font-weight: 600; color: Theme.mid; }
+                                    Segmented { model: [Tr.t("no", Tr.rev), "STARTTLS", "TLS (SMTPS)"]; current-index <=> root.mail-security; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("User name (empty: no authentication)", Tr.rev); value <=> root.mail-user; }
+                                    Field { label: Tr.t("Password", Tr.rev); value <=> root.mail-pass; placeholder: root.mail-pass-hint; input-type: InputType.password; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("From", Tr.rev); value <=> root.mail-from; placeholder: "vpn-robot@example.local"; }
+                                    Field { label: Tr.t("Subject", Tr.rev); value <=> root.mail-subject; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Field { label: Tr.t("To (comma separated)", Tr.rev); value <=> root.mail-to; }
+                                    Field { label: Tr.t("Cc (comma separated)", Tr.rev); value <=> root.mail-cc; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: start;
+                                    Btn { text: Tr.t("Save", Tr.rev); primary: true; clicked => { root.save-mail(); } }
+                                    Btn { text: Tr.t("Send a test mail", Tr.rev); clicked => { root.test-mail(); } }
+                                    Text {
+                                        text: root.mail-result;
+                                        font-size: 12px;
+                                        color: Theme.mid;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------------- page 2: log
+            if root.page == 2: VerticalLayout {
+                spacing: 16px;
+                HorizontalLayout {
+                    padding-right: 16px;
+                    Text {
+                        text: Tr.t("Service log", Tr.rev);
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Btn { text: Tr.t("Refresh", Tr.rev); icon: @image-url("../icons/refresh.png"); clicked => { root.refresh-log(); } }
+                }
+                HorizontalLayout {
+                    padding-right: 16px;
+                    vertical-stretch: 1;
+                    TextEdit {
+                        text: root.log-text;
+                        read-only: true;
+                        wrap: no-wrap;
+                        font-size: 12px;
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------- toast
+    if root.toast != "": Rectangle {
+        x: root.width - self.width - 22px;
+        y: root.height - self.height - 22px;
+        width: min(460px, root.width - 44px);
+        height: 42px;
+        border-radius: 8px;
+        background: Theme.ink;
+        Text {
+            x: 14px;
+            width: parent.width - 28px;
+            text: root.toast;
+            font-weight: 600;
+            color: Theme.bg;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // ---------------------------------------------------- profile dialog
+    if root.dlg-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #0b0d12.with-alpha(0.5);
+        TouchArea { }
+        Rectangle {
+            width: min(580px, root.width - 40px);
+            height: dlg-box.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            background: Theme.bg;
+            border-width: 1px;
+            border-color: Theme.line2;
+            clip: true;
+            dlg-box := VerticalLayout {
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    padding-top: 20px;
+                    padding-bottom: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Text {
+                            text: root.dlg-edit ? Tr.t("Edit profile", Tr.rev) : Tr.t("New profile", Tr.rev);
+                            font-size: 17px;
+                            font-weight: 600;
+                            color: Theme.ink;
+                        }
+                        Text {
+                            visible: root.dlg-edit;
+                            height: root.dlg-edit ? 16px : 0px;
+                            text: Tr.t("On save the active connection reconnects.", Tr.rev);
+                            font-size: 12px;
+                            color: Theme.dim;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        IconBtn { icon: @image-url("../icons/x.png"); clicked => { root.dlg-open = false; } }
+                    }
+                }
+                // the form scrolls when the window is too low for all of it
+                Rectangle {
+                    height: min(body-box.preferred-height, root.height - 40px - 86px - 62px - 28px);
+                    ScrollView {
+                    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                    body-box := VerticalLayout {
+                    // the dialog width minus its border and the vertical scrollbar: never wider
+                    x: 0px;
+                    width: min(580px, root.width - 40px) - 16px;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-bottom: 22px;
+                    spacing: 14px;
+                    Field { label: Tr.t("Name", Tr.rev); value <=> root.dlg-name; }
+                    Field { label: Tr.t("Server (for SSTP a port is allowed: address:port)", Tr.rev); value <=> root.dlg-addr; placeholder: "vpn.example.com"; }
+                    VerticalLayout {
+                        spacing: 5px;
+                        Text { text: Tr.t("Protocol", Tr.rev); font-size: 12px; font-weight: 600; color: Theme.mid; }
+                        Segmented { model: ["SSTP", "L2TP/IPsec", "PPTP", "IKEv2"]; current-index <=> root.dlg-proto; }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Field { label: Tr.t("User name", Tr.rev); value <=> root.dlg-user; }
+                        Field { label: Tr.t("Password", Tr.rev); value <=> root.dlg-pass; placeholder: root.dlg-edit ? Tr.t("empty: unchanged", Tr.rev) : ""; input-type: InputType.password; }
+                    }
+                    if root.dlg-proto == 1 || root.dlg-proto == 3: Field {
+                        label: Tr.t("Pre-shared key (PSK)", Tr.rev);
+                        value <=> root.dlg-psk;
+                        placeholder: root.dlg-edit ? Tr.t("empty: unchanged", Tr.rev) : "";
+                        input-type: InputType.password;
+                    }
+                    Rectangle {
+                        height: opt-box.preferred-height;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        opt-box := VerticalLayout {
+                            padding: 14px;
+                            padding-top: 10px;
+                            padding-bottom: 10px;
+                            spacing: 10px;
+                            ToggleRow { text: Tr.t("All traffic through the VPN", Tr.rev); hint: Tr.t("Default gateway while connected.", Tr.rev); checked <=> root.dlg-gw; }
+                            Rectangle { height: 1px; background: Theme.line; }
+                            ToggleRow { text: Tr.t("Takes part in auto-switching", Tr.rev); hint: Tr.t("Priority is the order in the list.", Tr.rev); checked <=> root.dlg-auto; }
+                            Rectangle { height: 1px; background: Theme.line; }
+                            ToggleRow { text: Tr.t("Own DNS servers in the tunnel", Tr.rev); hint: Tr.t("Replaces the DNS the VPN pushes; also finds the server.", Tr.rev); checked <=> root.dlg-dns-on; }
+                            if root.dlg-dns-on: Field {
+                                label: Tr.t("DNS servers (up to two, comma separated)", Tr.rev);
+                                value <=> root.dlg-dns;
+                                placeholder: "192.0.2.53,192.0.2.54";
+                            }
+                            Rectangle { height: 1px; background: Theme.line; }
+                            Field {
+                                label: Tr.t("Host for the connectivity check (optional)", Tr.rev);
+                                value <=> root.dlg-ping-host;
+                                placeholder: Tr.t("empty: the common one from settings. The ping goes through this tunnel", Tr.rev);
+                            }
+                        }
+                    }
+                    }
+                    }
+                }
+                // errors stay visible whatever the scroll position
+                VerticalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-bottom: root.dlg-error != "" ? 14px : 0px;
+                    Text {
+                        visible: root.dlg-error != "";
+                        height: root.dlg-error == "" ? 0px : self.preferred-height;
+                        text: root.dlg-error;
+                        font-weight: 600;
+                        color: Theme.err;
+                        wrap: word-wrap;
+                    }
+                }
+                Rectangle {
+                    height: 62px;
+                    // panel with rounded bottom corners only (the square patch covers the top)
+                    Rectangle {
+                        border-radius: 11px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 24px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        spacing: 10px;
+                        alignment: end;
+                        VerticalLayout {
+                            alignment: center;
+                            Btn { text: Tr.t("Cancel", Tr.rev); clicked => { root.dlg-open = false; } }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Btn {
+                                text: Tr.t("Save", Tr.rev);
+                                primary: true;
+                                clicked => { root.save-profile(root.dlg-name, root.dlg-addr, root.dlg-proto, root.dlg-user, root.dlg-pass, root.dlg-psk, root.dlg-gw, root.dlg-auto, root.dlg-orig, root.dlg-dns-on, root.dlg-dns, root.dlg-ping-host); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------- delete confirmation
+    if root.confirm-name != "": Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #0b0d12.with-alpha(0.5);
+        TouchArea { }
+        Rectangle {
+            width: min(420px, root.width - 40px);
+            height: del-box.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            background: Theme.bg;
+            border-width: 1px;
+            border-color: Theme.line2;
+            clip: true;
+            del-box := VerticalLayout {
+                VerticalLayout {
+                    padding: 22px;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    spacing: 6px;
+                    Text {
+                        text: Tr.t1("Delete profile “{}”?", root.confirm-name, Tr.rev);
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Tr.t("The stored password and key will be deleted too.", Tr.rev);
+                        font-size: 12px;
+                        color: Theme.dim;
+                    }
+                }
+                Rectangle {
+                    height: 62px;
+                    // panel with rounded bottom corners only (the square patch covers the top)
+                    Rectangle {
+                        border-radius: 11px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 24px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        spacing: 10px;
+                        alignment: end;
+                        VerticalLayout {
+                            alignment: center;
+                            Btn { text: Tr.t("Cancel", Tr.rev); clicked => { root.confirm-name = ""; } }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Btn {
+                                text: Tr.t("Delete", Tr.rev);
+                                danger: true;
+                                clicked => { root.delete-profile(root.confirm-name); root.confirm-name = ""; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------- about / versions
+    if root.about-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #0b0d12.with-alpha(0.5);
+        TouchArea { clicked => { root.about-open = false; } }
+        Rectangle {
+            width: min(440px, root.width - 40px);
+            height: about-box.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            background: Theme.bg;
+            border-width: 1px;
+            border-color: Theme.line2;
+            clip: true;
+            TouchArea { }
+            about-box := VerticalLayout {
+                VerticalLayout {
+                    padding: 22px;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    spacing: 10px;
+                    Text {
+                        text: "VPN Warden";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                    }
+                    Text {
+                        text: root.about-text;
+                        font-size: 13px;
+                        color: Theme.mid;
+                        wrap: word-wrap;
+                    }
+                }
+                Rectangle {
+                    height: 62px;
+                    // panel with rounded bottom corners only (the square patch covers the top)
+                    Rectangle {
+                        border-radius: 11px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 24px;
+                        background: Theme.panel;
+                    }
+                    Rectangle {
+                        y: 0px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        alignment: end;
+                        VerticalLayout {
+                            alignment: center;
+                            Btn { text: Tr.t("Close", Tr.rev); primary: true; clicked => { root.about-open = false; } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

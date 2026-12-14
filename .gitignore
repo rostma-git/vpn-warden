@@ -1,0 +1,13 @@
+# build output
+/target/
+/dist/
+
+# local working material, not part of the project
+/docs/
+/wip-tui-mouse/
+
+# presets file of an administrator: may hold addresses and a mail password (the sample is tracked)
+VpnWarden.ini
+*.msi
+*.wixobj
+*.wixpdb

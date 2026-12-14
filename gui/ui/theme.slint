@@ -1,0 +1,291 @@
+// Visual language of VPN Warden: opaque tokens + a few components built from
+// Rectangle / Text / TouchArea / PNG (software renderer: no shadows, blur or Path).
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+
+    out property <color> bg: dark ? #15171b : #ffffff;
+    out property <color> side: dark ? #101215 : #f3f4f6;
+    out property <color> panel: dark ? #1a1d22 : #f7f8fa;
+    out property <color> hover: dark ? #20242a : #f3f4f6;
+    out property <color> line: dark ? #2a2e35 : #e3e6eb;
+    out property <color> line2: dark ? #3c424c : #cfd4db;
+    out property <color> ink: dark ? #eceef1 : #111827;
+    out property <color> mid: dark ? #b9bfc9 : #444c59;
+    out property <color> dim: dark ? #98a0ac : #5f6673;
+    out property <color> accent: dark ? #3b6fe0 : #1d4ed8;
+    out property <color> accent-hover: dark ? #5382e8 : #1e40af;
+    out property <color> accent-tint: dark ? #1e2b4d : #e8eefc;
+    out property <color> on-accent: #ffffff;
+
+    out property <color> ok: dark ? #4cc57c : #166f36;
+    out property <color> ok-tint: dark ? #14261b : #eef8f1;
+    out property <color> ok-line: dark ? #255238 : #c3e4cf;
+    out property <color> ok-ring: dark ? #1f4430 : #d3eddc;
+    out property <color> warn: dark ? #e5a955 : #a64b06;
+    out property <color> warn-tint: dark ? #2b2113 : #fdf6e8;
+    out property <color> warn-line: dark ? #4d3a1a : #f1d9a8;
+    out property <color> warn-ring: dark ? #3a2c14 : #fbe9c9;
+    out property <color> err: dark ? #f28b8b : #b91c1c;
+    out property <color> err-tint: dark ? #2d1818 : #fbeaea;
+    out property <color> err-line: dark ? #5a2a2a : #efc4c4;
+    out property <color> err-ring: dark ? #3d2020 : #f6d4d4;
+    out property <color> idle: dark ? #6c7480 : #a3aab5;
+    out property <color> idle-ring: dark ? #23272d : #eceef2;
+
+    // state kinds everywhere: 0 idle, 1 ok, 2 busy, 3 error
+    public pure function tone(k: int) -> color {
+        return k == 1 ? ok : (k == 2 ? warn : (k == 3 ? err : idle));
+    }
+    public pure function ring(k: int) -> color {
+        return k == 1 ? ok-ring : (k == 2 ? warn-ring : (k == 3 ? err-ring : idle-ring));
+    }
+    public pure function tint(k: int) -> color {
+        return k == 1 ? ok-tint : (k == 2 ? warn-tint : (k == 3 ? err-tint : panel));
+    }
+    public pure function edge(k: int) -> color {
+        return k == 1 ? ok-line : (k == 2 ? warn-line : (k == 3 ? err-line : line));
+    }
+}
+
+/// Dot with a ring around it: state is told by colour, ring and (next to it) a word.
+export component StateDot inherits Rectangle {
+    in property <int> kind: 0;
+    in property <length> size: 14px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Theme.ring(root.kind);
+    Rectangle {
+        width: root.size * 0.57;
+        height: root.size * 0.57;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: Theme.tone(root.kind);
+    }
+}
+
+export component Tag inherits Rectangle {
+    in property <string> text;
+    height: 20px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: Theme.line2;
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        Text {
+            text: root.text;
+            font-size: 11px;
+            font-weight: 600;
+            color: Theme.mid;
+            vertical-alignment: center;
+        }
+    }
+}
+
+/// The one button. Primary = accent fill (one per screen), danger = red outline.
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    // grey filled button (e.g. "Отключить"): quieter than primary, stronger than outline
+    in property <bool> muted: false;
+    in property <image> icon;
+    in property <length> icon-size: 16px;
+    in property <length> pad: 16px;
+    callback clicked;
+    height: 34px;
+    border-radius: 6px;
+    border-width: (root.primary || root.muted) ? 0px : 1px;
+    border-color: root.danger ? Theme.err-line : Theme.line2;
+    background: root.primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent) : (root.muted ? (ta.has-hover ? Theme.line2 : Theme.line) : (ta.has-hover ? Theme.hover : Theme.bg));
+    HorizontalLayout {
+        padding-left: root.icon.width > 0 ? 11px : root.pad;
+        padding-right: root.pad;
+        spacing: 6px;
+        alignment: center;
+        Image {
+            width: root.icon.width > 0 ? root.icon-size : 0px;
+            height: root.icon-size;
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            colorize: root.primary ? Theme.on-accent : Theme.ink;
+        }
+        Text {
+            text: root.text;
+            font-size: 13px;
+            font-weight: 600;
+            color: root.primary ? Theme.on-accent : (root.danger ? Theme.err : Theme.ink);
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component IconBtn inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 18px;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: ta.has-hover ? Theme.hover : transparent;
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Image {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.size;
+        height: root.size;
+        source: root.icon;
+        colorize: ta.has-hover ? Theme.ink : Theme.dim;
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <color> off-color: Theme.line2;
+    callback toggled(bool);
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.checked ? Theme.accent : root.off-color;
+    Rectangle {
+        y: 3px;
+        x: root.checked ? 19px : 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: #ffffff;
+    }
+    TouchArea {
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+/// Label (+ hint) on the left, a switch on the right.
+export component ToggleRow inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in-out property <bool> checked: false;
+    in property <color> off-color: Theme.line2;
+    callback toggled(bool);
+    height: root.hint == "" ? 30px : 46px;
+    HorizontalLayout {
+        spacing: 14px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.text;
+                font-size: 13px;
+                font-weight: 600;
+                color: Theme.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                visible: root.hint != "";
+                height: root.hint == "" ? 0px : 16px;
+                text: root.hint;
+                font-size: 12px;
+                color: Theme.dim;
+                // a long hint (some translations are longer) must not push the switch out of the row
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Toggle {
+                checked <=> root.checked;
+                off-color: root.off-color;
+                toggled(v) => { root.toggled(v); }
+            }
+        }
+    }
+}
+
+/// Replacement for ComboBox with few options: a segmented switch, no popup needed.
+export component Segmented inherits Rectangle {
+    in property <[string]> model;
+    in-out property <int> current-index: 0;
+    callback selected(int);
+    height: 36px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.line2;
+    background: Theme.panel;
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for t[i] in root.model: Rectangle {
+            border-radius: 4px;
+            border-width: i == root.current-index ? 1px : 0px;
+            border-color: Theme.line2;
+            background: i == root.current-index ? Theme.bg : transparent;
+            Text {
+                text: t;
+                font-size: 13px;
+                font-weight: i == root.current-index ? 600 : 500;
+                color: i == root.current-index ? Theme.ink : Theme.mid;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                clicked => {
+                    root.current-index = i;
+                    root.selected(i);
+                }
+            }
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.bg;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+export component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> active;
+    callback clicked;
+    height: 38px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.active ? Theme.line : transparent;
+    background: root.active ? Theme.bg : (ta.has-hover ? Theme.hover : transparent);
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        spacing: 10px;
+        Image {
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            colorize: root.active ? Theme.accent : Theme.mid;
+        }
+        Text {
+            text: root.text;
+            font-size: 13px;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? Theme.ink : Theme.mid;
+            vertical-alignment: center;
+        }
+    }
+}

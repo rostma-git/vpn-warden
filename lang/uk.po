@@ -1,0 +1,722 @@
+# VPN Warden interface texts: Українська.
+# The msgid is the English text used in the code; msgstr is its translation.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uk\n"
+"Language-Name: Українська\n"
+
+msgid "error"
+msgstr "помилка"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Saved"
+msgstr "Збережено"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Connect"
+msgstr "Підключити"
+
+msgid "Disconnect"
+msgstr "Відключити"
+
+msgid "Connected"
+msgstr "Підключено"
+
+msgid "Connecting"
+msgstr "Підключається"
+
+msgid "Waiting"
+msgstr "Очікування"
+
+msgid "connected"
+msgstr "підключено"
+
+msgid "connecting"
+msgstr "підключається"
+
+msgid "waiting"
+msgstr "очікування"
+
+msgid "on"
+msgstr "увімк"
+
+msgid "off"
+msgstr "вимк"
+
+msgid "no"
+msgstr "ні"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "User name"
+msgstr "Логін"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Subject"
+msgstr "Тема"
+
+msgid "Profile"
+msgstr "Профіль"
+
+msgid "Protocol"
+msgstr "Протокол"
+
+msgid "Server"
+msgstr "Сервер"
+
+msgid "State"
+msgstr "Стан"
+
+msgid "auto"
+msgstr "авто"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "empty: unchanged"
+msgstr "порожньо: без змін"
+
+msgid "unchanged"
+msgstr "без змін"
+
+msgid "(empty)"
+msgstr "(порожньо)"
+
+msgid "no connection to the service"
+msgstr "немає зв'язку зі службою"
+
+msgid "Cut"
+msgstr "Вирізати"
+
+msgid "Copy"
+msgstr "Копіювати"
+
+msgid "Paste"
+msgstr "Вставити"
+
+msgid "Select all"
+msgstr "Виділити все"
+
+msgid "Connections"
+msgstr "Підключення"
+
+msgid "Settings"
+msgstr "Налаштування"
+
+msgid "Log"
+msgstr "Журнал"
+
+msgid "Service is running"
+msgstr "Служба працює"
+
+msgid "No connection to the service"
+msgstr "Немає зв'язку зі службою"
+
+msgid "Resume automation"
+msgstr "Повернути автоматику"
+
+msgid "Auto-switching"
+msgstr "Автоперемикання"
+
+msgid "Profiles"
+msgstr "Профілі"
+
+msgid "Add profile"
+msgstr "Додати профіль"
+
+msgid "No profiles yet. Add the first one."
+msgstr "Профілів ще немає. Додайте перший."
+
+msgid "PRIORITY"
+msgstr "ПРІОРИТЕТ"
+
+msgid "PROFILE"
+msgstr "ПРОФІЛЬ"
+
+msgid "PROTOCOL"
+msgstr "ПРОТОКОЛ"
+
+msgid "AUTO"
+msgstr "АВТО"
+
+msgid "Priority is the order in the list. Only profiles with “Auto” switched on take part in auto-switching."
+msgstr "Пріоритет задається порядком у списку. В автоперемиканні беруть участь лише профілі з увімкненим «Авто»."
+
+msgid "Appearance"
+msgstr "Оформлення"
+
+msgid "As in the system"
+msgstr "Як у системі"
+
+msgid "Light"
+msgstr "Світла"
+
+msgid "Dark"
+msgstr "Темна"
+
+msgid "Language"
+msgstr "Мова"
+
+msgid "Smooth profile movement"
+msgstr "Плавне переміщення профілів"
+
+msgid "Turn off if it is jerky over a remote desktop."
+msgstr "Вимкніть, якщо на віддаленому робочому столі ривки."
+
+msgid "Connectivity check"
+msgstr "Перевірка зв'язку"
+
+msgid "Watch the link through the VPN (ping)"
+msgstr "Стежити за зв'язком через VPN (ping)"
+
+msgid "Ping address"
+msgstr "Адреса для ping"
+
+msgid "Interval, s"
+msgstr "Інтервал, с"
+
+msgid "Consecutive failures threshold"
+msgstr "Поріг помилок поспіль"
+
+msgid "An alert is sent after a series of failed probes and once more on recovery."
+msgstr "Алерт надсилається при серії невдалих проб і ще раз при відновленні."
+
+msgid "Auto-switching between VPNs"
+msgstr "Автоперемикання між VPN"
+
+msgid "Profiles with “Auto” on, priority = order in the list"
+msgstr "Профілі з увімкненим «Авто», пріоритет = порядок у списку"
+
+msgid "Return to the best one after stable link, min"
+msgstr "Повернутися на кращий після стабільного зв'язку, хв"
+
+msgid "Failed dial attempts in a row before switching"
+msgstr "Невдалих дозвонів поспіль до перемикання"
+
+msgid "On ping failure: switch to the next profile of the chain. If there is only one profile (or auto-switching is off) the tunnel is left alone and you are only alerted. Do not add VPNs that change the external IP to the chain."
+msgstr "При збої ping: перехід на наступний профіль ланцюжка. Якщо профіль один (або автоперемикання вимкнено), тунель не чіпається, лише сповіщення. VPN, що змінюють зовнішній IP, у ланцюжок не додавайте."
+
+msgid "Mail alerts"
+msgstr "Поштові алерти"
+
+msgid "Send alerts by mail"
+msgstr "Надсилати алерти поштою"
+
+msgid "Events"
+msgstr "Події"
+
+msgid "Link lost / restored"
+msgstr "Немає зв'язку / відновлено"
+
+msgid "Switch to a reserve"
+msgstr "Перемикання на резерв"
+
+msgid "Return to the main one"
+msgstr "Повернення на основний"
+
+msgid "SMTP server"
+msgstr "SMTP-сервер"
+
+msgid "Security"
+msgstr "Захист"
+
+msgid "User name (empty: no authentication)"
+msgstr "Логін (порожньо: без авторизації)"
+
+msgid "From"
+msgstr "Від кого"
+
+msgid "To (comma separated)"
+msgstr "Кому (через кому)"
+
+msgid "Cc (comma separated)"
+msgstr "Копія (через кому)"
+
+msgid "Send a test mail"
+msgstr "Надіслати тестового листа"
+
+msgid "Service log"
+msgstr "Журнал служби"
+
+msgid "Edit profile"
+msgstr "Змінити профіль"
+
+msgid "New profile"
+msgstr "Новий профіль"
+
+msgid "On save the active connection reconnects."
+msgstr "При збереженні активне підключення перепідключиться."
+
+msgid "Server (for SSTP a port is allowed: address:port)"
+msgstr "Сервер (для SSTP можна з портом: адреса:порт)"
+
+msgid "Pre-shared key (PSK)"
+msgstr "Спільний ключ PSK"
+
+msgid "All traffic through the VPN"
+msgstr "Весь трафік через VPN"
+
+msgid "Default gateway while connected."
+msgstr "Шлюз за замовчуванням на час підключення."
+
+msgid "Takes part in auto-switching"
+msgstr "Бере участь в автоперемиканні"
+
+msgid "Priority is the order in the list."
+msgstr "Пріоритет задається порядком у списку."
+
+msgid "Own DNS servers in the tunnel"
+msgstr "Власні DNS-сервери в тунелі"
+
+msgid "Replaces the DNS the VPN pushes; also finds the server."
+msgstr "Замість тих, що надсилає VPN; ними ж шукається сервер."
+
+msgid "DNS servers (up to two, comma separated)"
+msgstr "DNS-сервери (до двох, через кому)"
+
+msgid "Host for the connectivity check (optional)"
+msgstr "Хост для перевірки зв'язку (необов'язково)"
+
+msgid "empty: the common one from settings. The ping goes through this tunnel"
+msgstr "порожньо: спільний з налаштувань. Пінг іде через цей тунель"
+
+msgid "Delete profile “{}”?"
+msgstr "Видалити профіль «{}»?"
+
+msgid "The stored password and key will be deleted too."
+msgstr "Збережені пароль і ключ теж буде видалено."
+
+msgid "  ·  no password"
+msgstr "  ·  немає пароля"
+
+msgid "  ·  split tunnel"
+msgstr "  ·  розділений тунель"
+
+msgid "  ·  untested"
+msgstr "  ·  не перевірено"
+
+msgid "VPN is off"
+msgstr "VPN вимкнено"
+
+msgid "It will not come up by itself, not even after a reboot."
+msgstr "Сам не підніметься, зокрема після перезавантаження."
+
+msgid "Connected: {}"
+msgstr "Підключено: {}"
+
+msgid "The connection belongs to the service."
+msgstr "Підключення належить службі."
+
+msgid "Connecting: {}…"
+msgstr "Підключення: {}…"
+
+msgid "Previous attempt: {}"
+msgstr "Попередня спроба: {}"
+
+msgid "Not connected: {}"
+msgstr "Немає підключення: {}"
+
+msgid "{} · retry in {} s"
+msgstr "{} · повтор через {} с"
+
+msgid "Warning: the Windows phonebook already has connections with the same names ({}) not created by this program. They are untouched, rename the profile."
+msgstr "Увага: у phonebook Windows уже є підключення з такими самими іменами ({}), створені не цією програмою. Їх не чіпано, перейменуйте профіль."
+
+msgid "Cannot determine the address of VPN server “{}” (profile {}): check the DNS servers and the name."
+msgstr "Не вдається визначити адресу VPN-сервера «{}» (профіль {}): перевірте DNS-сервери та ім'я."
+
+msgid "No route to VPN server {} ({}) and this machine has no gateway. Add a route by hand."
+msgstr "Немає маршруту до VPN-сервера {} ({}), і на цій машині немає шлюзу. Додайте маршрут вручну."
+
+msgid "No route to VPN server {} ({}) and there are several gateways ({}): cannot choose. Add by hand: route -p add {} mask 255.255.255.255 <gateway>"
+msgstr "Немає маршруту до VPN-сервера {} ({}), а шлюзів кілька ({}): обрати не можна. Додайте вручну: route -p add {} mask 255.255.255.255 <шлюз>"
+
+msgid "Route to {} via {}"
+msgstr "Маршрут до {} через {}"
+
+msgid "Connectivity check (ping {}): first probe…"
+msgstr "Перевірка зв'язку (ping {}): перша проба…"
+
+msgid "Connectivity check (ping {}): replies"
+msgstr "Перевірка зв'язку (ping {}): відповідає"
+
+msgid "Connectivity check (ping {}): no reply, {} of {}"
+msgstr "Перевірка зв'язку (ping {}): немає відповіді, {} з {}"
+
+msgid "Auto-switching is on, but no profile has the “auto” mark."
+msgstr "Автоперемикання увімкнено, але в жодного профілю немає позначки «авто»."
+
+msgid "Auto-switching: {}"
+msgstr "Автоперемикання: {}"
+
+msgid "Auto-switching is on ({}). VPN is off: press “Connect” on a profile of the chain."
+msgstr "Автоперемикання увімкнено ({}). VPN вимкнено: натисніть «Підключити» у профілю з ланцюжка."
+
+msgid "Automation is paused: a profile outside the chain is selected. Other profiles are neither switched to nor checked."
+msgstr "Автоматику призупинено: обрано профіль поза ланцюжком. Інші профілі не перемикаються і не перевіряються."
+
+msgid "stable {} of {} s"
+msgstr "стабільно {} з {} с"
+
+msgid "check impossible: the server is reachable only through a working VPN, there is no route around the tunnels; retry in {} s"
+msgstr "перевірка неможлива: сервер досяжний лише через працюючий VPN, повз тунелі маршруту немає; повтор через {} с"
+
+msgid "check impossible: the server address cannot be determined (put an IP address in the profile); retry in {} s"
+msgstr "перевірка неможлива: не вдається дізнатися адресу сервера (вкажіть у профілі IP-адресу); повтор через {} с"
+
+msgid "unreachable ({}), retry in {} s"
+msgstr "недоступний ({}), повтор через {} с"
+
+msgid "\nCheck “{}”: {}"
+msgstr "\nПеревірка «{}»: {}"
+
+msgid "\n…and more checks: {}"
+msgstr "\n…і ще перевірок: {}"
+
+msgid "Interval: a whole number of seconds is needed"
+msgstr "Інтервал: потрібне ціле число секунд"
+
+msgid "Threshold: a whole number is needed"
+msgstr "Поріг: потрібне ціле число"
+
+msgid "Port: a number 1-65535 is needed"
+msgstr "Порт: потрібне число 1-65535"
+
+msgid "Profile renamed and saved"
+msgstr "Профіль перейменовано і збережено"
+
+msgid "Profile saved"
+msgstr "Профіль збережено"
+
+msgid "Interface: {}\nService: {} (API {})"
+msgstr "Інтерфейс: {}\nСлужба: {} (API {})"
+
+msgid "The chain has no profiles: tick “auto” on the ones you need"
+msgstr "У ланцюжку немає профілів: позначте «авто» у потрібних"
+
+msgid "{}: a whole number is needed"
+msgstr "{}: потрібне ціле число"
+
+msgid "Minutes of stable link"
+msgstr "Хвилини стабільного зв'язку"
+
+msgid "Failed dial attempts"
+msgstr "Невдалих дозвонів"
+
+msgid "sending…"
+msgstr "надсилання…"
+
+msgid "mail sent"
+msgstr "лист надіслано"
+
+msgid "Administrator rights are required"
+msgstr "Потрібні права адміністратора"
+
+msgid "No connection to the vpnd service"
+msgstr "Немає зв'язку зі службою vpnd"
+
+msgid "Warning: the names are taken by foreign connections: {}"
+msgstr "Увага: імена зайняті чужими підключеннями: {}"
+
+msgid "Cannot determine the address of server {}: check DNS and the name"
+msgstr "Не вдається визначити адресу сервера {}: перевірте DNS та ім'я"
+
+msgid "No route to {} and no gateway: add one by hand"
+msgstr "Немає маршруту до {} і немає шлюзу: додайте вручну"
+
+msgid "No route to {}, gateways {}: route -p add {} mask 255.255.255.255 <gateway>"
+msgstr "Немає маршруту до {}, шлюзів {}: route -p add {} mask 255.255.255.255 <шлюз>"
+
+msgid "Auto-switching is on, but no profile has the “auto” mark"
+msgstr "Автоперемикання увімкнено, але в жодного профілю немає позначки «авто»"
+
+msgid "Auto-switching is on ({}). VPN is off: press Enter on a profile of the chain"
+msgstr "Автоперемикання увімкнено ({}). VPN вимкнено: Enter на профілі з ланцюжка"
+
+msgid "Automation is paused: a profile outside the chain is selected"
+msgstr "Автоматику призупинено: обрано профіль поза ланцюжком"
+
+msgid "impossible: the server is reachable only through a working VPN; retry in {} s"
+msgstr "неможлива: сервер досяжний лише через працюючий VPN; повтор через {} с"
+
+msgid "impossible: the server address cannot be determined; retry in {} s"
+msgstr "неможлива: не вдається дізнатися адресу сервера; повтор через {} с"
+
+msgid "unreachable ({}); retry in {} s"
+msgstr "недоступний ({}); повтор через {} с"
+
+msgid "Check “{}”: {}"
+msgstr "Перевірка «{}»: {}"
+
+msgid "Confirmation"
+msgstr "Підтвердження"
+
+msgid "VPN Warden   auto-switching: {}"
+msgstr "VPN Warden   автоперемикання: {}"
+
+msgid "ON (f)"
+msgstr "УВІМК (f)"
+
+msgid "off (f)"
+msgstr "вимк (f)"
+
+msgid "Profiles (order = priority)"
+msgstr "Профілі (порядок = пріоритет)"
+
+msgid "↑↓ select  Enter connect  d disconnect  Space auto on/off  [ ] priority"
+msgstr "↑↓ вибір  Enter підключити  d відключити  Пробіл авто увімк/вимк  [ ] пріоритет"
+
+msgid "a new  e edit  x delete  f auto-sw.  s settings  l log  ? help  q quit"
+msgstr "a новий  e правка  x видалити  f автоперем.  s налашт.  l журнал  ? допомога  q вихід"
+
+msgid "Service log   ↑↓ PgUp PgDn Home End · Esc back"
+msgstr "Журнал служби   ↑↓ PgUp PgDn Home End · Esc назад"
+
+msgid "Help (any key: close)"
+msgstr "Довідка (будь-яка клавіша: закрити)"
+
+msgid "select a profile"
+msgstr "вибір профілю"
+
+msgid "connect the selected profile"
+msgstr "підключити вибраний профіль"
+
+msgid "disconnect the VPN (and do not bring it up after a reboot)"
+msgstr "відключити VPN (і не піднімати після перезавантаження)"
+
+msgid "Space"
+msgstr "Пробіл"
+
+msgid "switch the profile's part in auto-switching on/off"
+msgstr "увімкнути/вимкнути участь профілю в автоперемиканні"
+
+msgid "[  ]  or Ctrl+↑↓"
+msgstr "[  ]  або Ctrl+↑↓"
+
+msgid "move the profile up/down in priority"
+msgstr "підняти/опустити профіль у пріоритеті"
+
+msgid "new profile"
+msgstr "новий профіль"
+
+msgid "edit the profile (including renaming)"
+msgstr "змінити профіль (зокрема перейменувати)"
+
+msgid "x  or Del"
+msgstr "x  або Del"
+
+msgid "delete the profile (with confirmation)"
+msgstr "видалити профіль (з підтвердженням)"
+
+msgid "switch auto-switching as a whole on/off"
+msgstr "увімкнути/вимкнути автоперемикання повністю"
+
+msgid "settings: ping, auto-switching, mail"
+msgstr "налаштування: ping, автоперемикання, пошта"
+
+msgid "the service log"
+msgstr "журнал служби"
+
+msgid "refresh"
+msgstr "оновити"
+
+msgid "q  or Esc"
+msgstr "q  або Esc"
+
+msgid "quit"
+msgstr "вихід"
+
+msgid "In forms"
+msgstr "У формах"
+
+msgid "Tab/↑↓ field · Space/←→ choice · F10 save · Esc cancel"
+msgstr "Tab/↑↓ поле · Пробіл/←→ вибір · F10 зберегти · Esc скасувати"
+
+msgid "Pasting"
+msgstr "Вставлення"
+
+msgid "Shift+Ins or the right mouse button (in the Windows console)"
+msgstr "Shift+Ins або права кнопка миші (в консолі Windows)"
+
+msgid "Layout"
+msgstr "Розкладка"
+
+msgid "letter commands also work on a Russian or Ukrainian layout"
+msgstr "літерні команди працюють і на російській та українській розкладці"
+
+msgid "Version"
+msgstr "Версія"
+
+msgid "IKEv2 (untested)"
+msgstr "IKEv2 (не перевірено)"
+
+msgid "Pre-shared key PSK (L2TP/IKEv2)"
+msgstr "Спільний ключ PSK (L2TP/IKEv2)"
+
+msgid "  DNS servers (up to two, comma separated)"
+msgstr "  DNS-сервери (до двох, через кому)"
+
+msgid "Check host (empty: the common one)"
+msgstr "Хост перевірки зв'язку (порожньо: спільний)"
+
+msgid "Tab/↑↓ field · Space/←→ choice · F10 save · Esc cancel · Shift+Ins paste"
+msgstr "Tab/↑↓ поле · Пробіл/←→ вибір · F10 зберегти · Esc скасувати · Shift+Ins вставити"
+
+msgid "Connectivity check (ping) on"
+msgstr "Перевірка зв'язку (ping) увімкнена"
+
+msgid "  Ping address"
+msgstr "  Адреса для ping"
+
+msgid "  Interval, s"
+msgstr "  Інтервал, с"
+
+msgid "  Consecutive failures threshold"
+msgstr "  Поріг помилок поспіль"
+
+msgid "Auto-switching on"
+msgstr "Автоперемикання увімкнено"
+
+msgid "  Return to the best one after, min"
+msgstr "  Повернутися на кращий через, хв"
+
+msgid "  Failed dial attempts before switching"
+msgstr "  Невдалих дозвонів до перемикання"
+
+msgid "Mail alerts on"
+msgstr "Поштові алерти увімкнені"
+
+msgid "  event: link lost / restored"
+msgstr "  подія: немає зв'язку / відновлено"
+
+msgid "  event: switch to a reserve"
+msgstr "  подія: перемикання на резерв"
+
+msgid "  event: return to the main one"
+msgstr "  подія: повернення на основний"
+
+msgid "  SMTP server"
+msgstr "  SMTP-сервер"
+
+msgid "  Port"
+msgstr "  Порт"
+
+msgid "  Security"
+msgstr "  Захист"
+
+msgid "  User name (empty: no authentication)"
+msgstr "  Логін (порожньо: без авторизації)"
+
+msgid "  Password"
+msgstr "  Пароль"
+
+msgid "  From"
+msgstr "  Від кого"
+
+msgid "  Subject"
+msgstr "  Тема"
+
+msgid "  To (comma separated)"
+msgstr "  Кому (через кому)"
+
+msgid "  Cc (comma separated)"
+msgstr "  Копія (через кому)"
+
+msgid "↑↓ field · Space on/off · F10 save · F5 save+test mail · Esc back"
+msgstr "↑↓ поле · Пробіл увімк/вимк · F10 зберегти · F5 зберегти+тест листа · Esc назад"
+
+msgid "Refreshed"
+msgstr "Оновлено"
+
+msgid "Settings saved"
+msgstr "Налаштування збережено"
+
+msgid "Test mail sent"
+msgstr "Тестового листа надіслано"
+
+msgid "mail not sent: {}"
+msgstr "лист не надіслано: {}"
+
+msgid "Interval"
+msgstr "Інтервал"
+
+msgid "Failure threshold"
+msgstr "Поріг помилок"
+
+msgid "Minutes"
+msgstr "Хвилини"
+
+msgid "Dial attempts"
+msgstr "Дозвонів"
+
+msgid "Delete profile “{}”? The password and key will be deleted too. (y/n)"
+msgstr "Видалити профіль «{}»? Пароль і ключ теж буде видалено. (y/n)"
+
+msgid "“{}” is not an IPv4 address of a DNS server"
+msgstr "«{}» — не IPv4-адреса DNS-сервера"
+
+msgid "give at least one DNS server or switch this setting off"
+msgstr "вкажіть хоча б один DNS-сервер або вимкніть це налаштування"
+
+msgid "Windows accepts no more than two DNS servers per connection"
+msgstr "Windows приймає для підключення не більше двох DNS-серверів"
+
+msgid "no server address given"
+msgstr "не вказано адресу сервера"
+
+msgid "IPv6 addresses are not supported yet"
+msgstr "адреси IPv6 поки не підтримуються"
+
+msgid "no server address before the port"
+msgstr "перед портом не вказано адресу сервера"
+
+msgid "invalid port “{}” (1-65535 needed)"
+msgstr "невірний порт «{}» (потрібно 1-65535)"
+
+msgid "IPv6 addresses are not supported yet (more than one “:” in the address)"
+msgstr "адреси IPv6 поки не підтримуються (в адресі більше одного «:»)"
+
+msgid "The profile name cannot be empty."
+msgstr "Ім'я профілю не може бути порожнім."
+
+msgid "The profile name is too long (64 characters at most)."
+msgstr "Ім'я профілю задовге (не більше 64 символів)."
+
+msgid "The profile name must not start or end with a space."
+msgstr "Ім'я профілю не повинно починатися або закінчуватися пропуском."
+
+msgid "The character “{}” cannot be used in a profile name. Letters, digits, space and . _ - ( ) + are allowed"
+msgstr "В імені профілю не можна використовувати символ «{}». Допустимі літери, цифри, пропуск і . _ - ( ) +"
+
+msgid "Connectivity check host: give an IPv4 address or a name without a port."
+msgstr "Хост для перевірки зв'язку: вкажіть IPv4-адресу або ім'я без порту."
+
+msgid "a port in the address is supported only for SSTP: for PPTP, L2TP and IKEv2 Windows sets the port itself and it cannot be changed"
+msgstr "порт в адресі підтримується лише для SSTP: для PPTP, L2TP та IKEv2 порт задає сама Windows і змінити його не можна"
+
+msgid "The connectivity check (ping) cannot be switched off while auto-switching is on: without it the service will not notice a tunnel that is connected but passes no traffic. Switch auto-switching off first."
+msgstr "Перевірку зв'язку (ping) не можна вимкнути, поки ввімкнено автоперемикання: без неї служба не помітить тунель, який підключений, але не пропускає трафік. Спочатку вимкніть автоперемикання."
+
+msgid "The vpnd service is not running"
+msgstr "Служба vpnd не запущена"
+
+msgid "Access denied: run as administrator"
+msgstr "Немає доступу: запустіть від імені адміністратора"
+
